@@ -167,8 +167,7 @@ class _OAuthRedirectHandler(BaseHTTPRequestHandler):
 
         qs = parse.parse_qs(parsed.query)
         if errors := qs.get("error", []):
-            self._send_result_page(success=False)
-            server.failure = f"Authentication failed: {errors}."
+            self._send_result_page(failure=f"Authentication failed: {errors}.")
         elif (
             server.idp_config.authorization_response_iss_parameter_supported
             and not secrets.compare_digest(
@@ -176,26 +175,28 @@ class _OAuthRedirectHandler(BaseHTTPRequestHandler):
             )
         ):
             # https://www.rfc-editor.org/rfc/rfc9207.html#name-providing-the-issuer-identi
-            self._send_result_page(success=False)
-            server.failure = (
-                "The identity provider returned an unexpected issuer. "
+            self._send_result_page(
+                failure="The identity provider returned an unexpected issuer. "
                 f"Got {qs.get('iss', ())!r}, expected {server.idp_config.issuer!r}."
             )
         elif not secrets.compare_digest("".join(qs.get("state", ())), server.state):
-            self._send_result_page(success=False)
-            server.failure = "The identity provider used an invalid OAuth state."
+            self._send_result_page(
+                failure="The identity provider used an invalid OAuth state."
+            )
         elif (code := qs.get("code", [None])[0]) is None:
-            self._send_result_page(success=False)
-            server.failure = "The identity provider did not send an authorization code."
+            self._send_result_page(
+                failure="The identity provider did not send an authorization code."
+            )
         else:
             server.authorization_code = code
-            self._send_result_page(success=True)
+            self._send_result_page(failure=None)
 
-    def _send_result_page(self, *, success: bool) -> None:
-        if success:
-            text = _success_page()
+    def _send_result_page(self, *, failure: str | None) -> None:
+        if failure:
+            text = _failure_page(failure)
+            self.server.failure = failure  # type: ignore[attr-defined]
         else:
-            text = _failure_page()
+            text = _success_page()
         data = text.encode("utf-8")
 
         self.send_response(200)
@@ -242,7 +243,7 @@ def _success_page() -> str:
     return base.substitute(content=content, title="Authenticated")
 
 
-def _failure_page() -> str:
-    content = _assets.auth_redirect_failure()
+def _failure_page(error_message: str) -> str:
+    content = _assets.auth_redirect_failure().substitute(error_message=error_message)
     base = _assets.auth_redirect_page_template()
     return base.substitute(content=content, title="Login failed")

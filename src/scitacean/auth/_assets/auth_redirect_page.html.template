@@ -146,7 +146,7 @@ ${content}
 
 <footer>
     <div>
-        For more info visit [There should be a link to an informative page here...]
+        For more information, visit <a href="https://www.scicatproject.org/scitacean/user-guide/connecting.html#single-sign-on">scicatproject.org/scitacean/user-guide/connecting.html</a>
     </div>
 </footer>
 </body>
