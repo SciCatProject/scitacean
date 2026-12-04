@@ -20,9 +20,9 @@ def auth_redirect_success() -> str:
 
 
 @cache
-def auth_redirect_failure() -> str:
-    """Return HTML code for a failed authentication."""
-    return _read_text("auth_redirect_failure.html")
+def auth_redirect_failure() -> Template:
+    """Return a template for HTML code for a failed authentication."""
+    return Template(_read_text("auth_redirect_failure.html"))
 
 
 def _read_text(filename: str) -> str:
